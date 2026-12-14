@@ -95,7 +95,13 @@ const products=data.products.map(p=>{
   return {id,sku,name,group,kind,length,width,height,stock,description,prices,image,material:'Гофрокартон'};
 });
 const js=JSON.stringify(products).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');
-await writeFile(path.join(out,'catalog.js'),'window.WOODPACK_CATALOG = '+js+';\n');
+const catalogScript = 'window.WOODPACK_CATALOG = ' + js + ';';
+const indexPath = path.join(out, 'index.html');
+const index = await readFile(indexPath, 'utf8');
+const catalogTag = '<script defer src="./catalog.js"></script>';
+if (!index.includes(catalogTag)) throw new Error('Catalog script tag is missing from index.html.');
+await writeFile(indexPath, index.replace(catalogTag, () => '<script>' + catalogScript + '</script>'));
+await writeFile(path.join(out, 'catalog.js'), catalogScript + '\n');
 const version = createHash('sha256').update(JSON.stringify([products, photoHashes])).digest('hex');
 await writeFile(path.join(out, 'catalog-version.txt'), version + '\n');
 console.log('Catalog built: '+products.length+' item(s), '+photos.size+' photo(s).');
