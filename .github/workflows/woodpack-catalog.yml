@@ -2,6 +2,11 @@ name: Woodpack catalog
 
 on:
   workflow_dispatch:
+    inputs:
+      catalog_revision:
+        description: Revision created by the catalog sync job (leave blank for a manual refresh)
+        required: false
+        type: string
   schedule:
     - cron: '7,22,37,52 * * * *'
   push:
@@ -20,6 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.catalog.outputs.publish }}
+      revision: ${{ steps.catalog.outputs.revision }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,29 +38,71 @@ jobs:
         env:
           CATALOG_EXPORT_URL: ${{ secrets.WOODPACK_EXPORT_URL }}
           CATALOG_EXPORT_SECRET: ${{ secrets.WOODPACK_EXPORT_SECRET }}
-          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_REVISION: ${{ inputs.catalog_revision }}
         run: |
           if [[ -z "$CATALOG_EXPORT_URL" || -z "$CATALOG_EXPORT_SECRET" ]]; then
-            echo 'Catalog export credentials are not configured.' >> "$GITHUB_STEP_SUMMARY"
-            echo 'publish=false' >> "$GITHUB_OUTPUT"
-            exit 0
+            echo 'Catalog export credentials are not configured.' >&2
+            exit 1
           fi
           node scripts/build-catalog.mjs
-          if [[ "$EVENT_NAME" == schedule ]]; then
-            current=$(curl -fsS --max-time 10 https://woodkarton.ru/catalog-version.txt || true)
-            if [[ "$current" == "$(cat dist/catalog-version.txt)" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push || -n "$RELEASE_REVISION" ]]; then
+            if [[ -n "$RELEASE_REVISION" && "$RELEASE_REVISION" != "$GITHUB_SHA" ]]; then
+              echo 'The requested revision has been superseded.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          revision=$(cat dist/catalog-version.txt)
+          if [[ ! "$revision" =~ ^[0-9a-f]{64}$ ]]; then
+            echo 'The catalog version is invalid.' >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            current=$(curl -fsS --max-time 10 "https://woodkarton.ru/catalog-version.txt?run=$GITHUB_RUN_ID" || true)
+            if [[ "$current" == "$revision" ]]; then
               echo 'Catalog is up to date.' >> "$GITHUB_STEP_SUMMARY"
-              echo 'publish=false' >> "$GITHUB_OUTPUT"
               exit 0
             fi
           fi
-          echo 'publish=true' >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
       - name: Upload site
         if: steps.catalog.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
           include-hidden-files: true
+
+  sync:
+    needs: build
+    if: needs.build.outputs.revision != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Create a distinct Pages revision and publish it
+        env:
+          CATALOG_REVISION: ${{ needs.build.outputs.revision }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Pages identifies deployments by commit SHA. A catalog change needs a separate commit.
+          if [[ ! "$CATALOG_REVISION" =~ ^[0-9a-f]{64}$ ]]; then
+            echo 'The catalog version is invalid.' >&2
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          printf '%s\n' "$CATALOG_REVISION" > .woodpack-catalog-revision
+          git add -- .woodpack-catalog-revision
+          git commit --allow-empty -m 'Update Woodpack catalog revision'
+          revision=$(git rev-parse HEAD)
+          git push origin HEAD:main
+          gh workflow run woodpack-catalog.yml --repo "$GITHUB_REPOSITORY" --ref main -f "catalog_revision=$revision"
 
   deploy:
     needs: build
