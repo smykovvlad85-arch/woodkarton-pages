@@ -85,10 +85,11 @@ const products=data.products.map(p=>{
   const dimensionsValid = film
     ? integer(p.rollWidthMm, 9999) && Number.isFinite(p.rollLengthM) && p.rollLengthM > 0 && p.rollLengthM <= 99999 && /^[0-9]+(\.[0-9]{1,2})?$/.test(String(p.rollLengthM))
     : p && [p.length, p.width, p.height].every(n => integer(n, 9999));
+  const stockValid = film && p.stock === null || (stocked ? integer(p.stock,100000000) : p?.stock === null);
   if (!p || typeof p.id!=='string' || !/^[\w-]{20}$/.test(p.id) || ids.has(p.id) ||
       !strings(p.sku,60)||!strings(p.name,140)||!strings(p.description,1600,true)||
       !(film ? p.kind === 'film' : ['stock','self','four'].includes(p.group) && ['self','four'].includes(p.kind))||
-      !dimensionsValid||!(stocked?integer(p.stock,100000000):p.stock===null)||
+      !dimensionsValid||!stockValid||
       !Array.isArray(p.prices)||p.prices.length>3||(stocked&&!p.prices.length)||
       p.prices.some(({quantity,rubles},i)=>!integer(quantity,100000000)||
         !Number.isFinite(rubles)||rubles<=0||rubles>1000000||!/^[0-9]+(\.[0-9]{1,2})?$/.test(String(rubles))||
