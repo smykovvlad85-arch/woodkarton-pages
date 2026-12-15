@@ -99,7 +99,8 @@ const products=data.products.map(p=>{
   const {id,sku,name,group,kind,length,width,height,stock,description,prices,image}=p;
   const base = {id,sku,name,group,kind,stock,description,prices,image};
   return film
-    ? {...base,rollWidthMm:p.rollWidthMm,rollLengthM:p.rollLengthM}
+    ? {...base,rollWidthMm:p.rollWidthMm,rollLengthM:p.rollLengthM,
+        ...(sku === 'ПЛ-ПРИМЕР' && name.startsWith('Пример — ') ? {demo:true} : {})}
     : {id,sku,name,group,kind,length,width,height,stock,description,prices,image,material:'Гофрокартон'};
 });
 const js=JSON.stringify(products).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');

@@ -27,7 +27,6 @@ Error generating stack: `+u.message+`
           (0, r.jsx)("input", {id: "film-search", type: "search", value: query, onChange: event => setQuery(event.target.value), placeholder: "Название, артикул или ширина"})
         ]})
       ]}),
-      rolls.some(roll => roll.demo) && (0, r.jsx)("p", {className: "demo-note", children: "Размеры, остатки и цены в предпросмотре приведены для примера."}),
       visible.length > 0
         ? (0, r.jsx)("div", {className: "stock-grid", children: visible.map(roll => (0, r.jsx)(Lf, {product: roll, assetPrefix}, roll.id))})
         : (0, r.jsxs)("div", {className: "empty", children: [
