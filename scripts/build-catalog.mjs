@@ -43,7 +43,8 @@ async function fetchCatalog() {
 const fixture = process.env.NODE_ENV === 'test' && process.env.CATALOG_TEST_FILE;
 const data = fixture ? JSON.parse(await readFile(fixture, 'utf8')) : await fetchCatalog();
 if (data?.error === 'catalog-invalid' && Number.isSafeInteger(data.row)) {
-  throw new Error(`Исправьте строку ${data.row} на вкладке «Каталог» и запустите публикацию повторно.`);
+  const sheet = data.sheet === "Плёнка" ? "Плёнка" : "Каталог";
+  throw new Error(`Исправьте строку ${data.row} на вкладке «${sheet}» и запустите публикацию повторно.`);
 }
 if (!data?.ok || data.version!==1 || !Array.isArray(data.products) ||
     data.products.length>300 || !data.assets || Array.isArray(data.assets))
@@ -79,20 +80,27 @@ const strings=(s,max,optional=false)=>typeof s==='string' && (optional||s.length
 const integer=(n,max,min=1)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const ids=new Set();
 const products=data.products.map(p=>{
+  const film = p?.group === 'film';
+  const stocked = film || p?.group === 'stock';
+  const dimensionsValid = film
+    ? integer(p.rollWidthMm, 9999) && Number.isFinite(p.rollLengthM) && p.rollLengthM > 0 && p.rollLengthM <= 99999 && /^[0-9]+(\.[0-9]{1,2})?$/.test(String(p.rollLengthM))
+    : p && [p.length, p.width, p.height].every(n => integer(n, 9999));
   if (!p || typeof p.id!=='string' || !/^[\w-]{20}$/.test(p.id) || ids.has(p.id) ||
       !strings(p.sku,60)||!strings(p.name,140)||!strings(p.description,1600,true)||
-      !['stock','self','four'].includes(p.group)||!['self','four'].includes(p.kind)||
-      ![p.length,p.width,p.height].every(n=>integer(n,9999))||
-      !(p.group==='stock'?integer(p.stock,100000000):p.stock===null)||
-      !Array.isArray(p.prices)||p.prices.length>3||(p.group==='stock'&&!p.prices.length)||
+      !(film ? p.kind === 'film' : ['stock','self','four'].includes(p.group) && ['self','four'].includes(p.kind))||
+      !dimensionsValid||!(stocked?integer(p.stock,100000000):p.stock===null)||
+      !Array.isArray(p.prices)||p.prices.length>3||(stocked&&!p.prices.length)||
       p.prices.some(({quantity,rubles},i)=>!integer(quantity,100000000)||
         !Number.isFinite(rubles)||rubles<=0||rubles>1000000||!/^[0-9]+(\.[0-9]{1,2})?$/.test(String(rubles))||
         (i>0&&quantity<=p.prices[i-1].quantity))||
-      !(['/assets/mailer.webp','/assets/carton.webp'].includes(p.image)||photos.has(p.image)))
+      !((film ? p.image === '/assets/film.webp' : ['/assets/mailer.webp','/assets/carton.webp'].includes(p.image)) || photos.has(p.image)))
     throw new Error('Invalid product');
   ids.add(p.id);
   const {id,sku,name,group,kind,length,width,height,stock,description,prices,image}=p;
-  return {id,sku,name,group,kind,length,width,height,stock,description,prices,image,material:'Гофрокартон'};
+  const base = {id,sku,name,group,kind,stock,description,prices,image};
+  return film
+    ? {...base,rollWidthMm:p.rollWidthMm,rollLengthM:p.rollLengthM}
+    : {id,sku,name,group,kind,length,width,height,stock,description,prices,image,material:'Гофрокартон'};
 });
 const js=JSON.stringify(products).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');
 const catalogScript = 'window.WOODPACK_CATALOG = ' + js + ';';

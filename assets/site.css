@@ -34,3 +34,153 @@ dialog{border:1px solid var(--border);border-radius:9px;padding:0;max-width:calc
 @media(max-width:700px){.site-footer nav{max-width:none}.mobile-contact{gap:10px}.mobile-contact a{flex:1;text-align:center;padding:11px 6px;white-space:nowrap;font-size:14px}.mobile-contact a.mobile-mail{color:white;background:transparent;box-shadow:inset 0 0 0 1px #7b8975}.custom-contact-panel{padding:24px 20px}.custom-contact-actions .btn{flex:1 0 auto}.about-contact>a.about-mail{display:block;margin:0}}
 
 .order-grid{margin:18px 0}.order-card{padding:16px}.order-card h3,.order-card p{margin:8px 0}
+
+.main-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.film-panel {
+  display: grid;
+  grid-template-columns: 1.13fr 1fr;
+  margin-top: 24px;
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.film-visual {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 340px;
+  margin: 0;
+  background: #eeeee7;
+}
+
+.film-visual img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.film-visual figcaption {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #f9faf3e6;
+  color: #4a5447;
+  font-size: 12px;
+}
+
+.film-info {
+  align-self: center;
+  padding: clamp(24px, 3.5vw, 52px);
+}
+
+.film-info h2 {
+  max-width: 15ch;
+  margin: 0 0 14px;
+  font-size: clamp(28px, 3vw, 44px);
+  line-height: 1.07;
+  letter-spacing: -.035em;
+  font-weight: 500;
+  hyphens: manual;
+}
+
+.film-description {
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.film-quote {
+  max-width: 43ch;
+  margin: 24px 0 18px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  .main-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .main-tabs a {
+    min-height: 52px;
+    padding-inline: 12px;
+  }
+
+  .main-tabs a:nth-child(2) {
+    border-right: 0;
+  }
+
+  .main-tabs a:nth-child(-n+2) {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .film-panel {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 16px;
+  }
+
+  .film-visual {
+    min-height: 0;
+    aspect-ratio: 1.53;
+  }
+
+  .film-info {
+    padding: 22px 18px 24px;
+  }
+
+  .film-description {
+    font-size: 15px;
+  }
+
+  .film-quote {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+}
+
+.film-panel:has(+ .film-stock) .film-visual {
+  height: 348px;
+  min-height: 0;
+}
+
+.film-stock .stock-tools input {
+  min-width: 240px;
+}
+
+.film-stock .demo-note {
+  margin-bottom: 18px;
+}
+
+@media (max-width: 700px) {
+  .film-panel:has(+ .film-stock) .film-visual {
+    height: auto;
+  }
+
+  .film-stock .stock-tools input {
+    min-width: 0;
+  }
+}
+
+.film-card-illustration {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #f9faf3e6;
+  color: #4a5447;
+  font-size: 12px;
+}
